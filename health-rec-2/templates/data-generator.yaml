@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-data-generator
+  namespace: {{ .Values.namespace }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+spec:
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 8 }}
+  {{- end }}
+  {{- with .Values.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 8 }}
+  {{- end }}
+  containers:
+    - name: test-data-generator
+      image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"   # Replace this with the backend image
+      ports:
+        - containerPort: {{ .Values.env.BACKEND_PORT }}
+      envFrom:
+        - configMapRef:
+            name: health-rec-config
+      env:
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ default "" .Values.secret.sourceSecretName }}
+              key: OPENAI_API_KEY
+        - name: API_KEY_211
+          valueFrom:
+            secretKeyRef:
+              name: {{ default "" .Values.secret.sourceSecretName }}
+              key: API_KEY_211
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          echo "Starting test data generation..."
+          apt-get update && apt-get install -y git
+          mkdir -p /app/vector-data
+          git clone https://github.com/VectorInstitute/health-rec.git
+          cd /app/health-rec
+          python3 -m venv .venv
+          source .venv/bin/activate
+          cd health_rec
+          poetry install --with test,docs
+          python3 /app/health-rec/scripts/generate_test_data.py --output-dir /app/vector-data
+          cat /app/vector-data/*.json
+          python3 /app/health-rec/health_rec/manage_data.py create --name $COLLECTION_NAME
+          OPENAI_API_KEY=$OPENAI_API_KEY python3 /app/health-rec/health_rec/manage_data.py load --name $COLLECTION_NAME --data_dir /app/vector-data --load_embeddings
+      volumeMounts:
+        - name: generated-data
+          mountPath: /app/vector-data
+  volumes:
+    - name: generated-data
+      emptyDir: {}
+  restartPolicy: Never
+

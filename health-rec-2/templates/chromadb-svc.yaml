@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.chromadb.service }}
+  namespace: {{ .Values.namespace }}
+spec:
+  type: ClusterIP
+  ports:
+  - port: {{ .Values.env.CHROMA_PORT }}
+    targetPort: {{ .Values.env.CHROMA_PORT }}
+  selector:
+    app: chromadb

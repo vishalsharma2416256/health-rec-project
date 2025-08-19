@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-health-rec
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: backend-health-rec
+        image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+        ports:
+          - containerPort: {{ .Values.env.BACKEND_PORT }}
+        envFrom:
+          - configMapRef:
+              name: health-rec-config
+        env:
+          - name: OPENAI_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: {{ default "" .Values.secret.sourceSecretName }}
+                key: OPENAI_API_KEY
+          - name: API_KEY_211
+            valueFrom:
+              secretKeyRef:
+                name: {{ default "" .Values.secret.sourceSecretName }}
+                key: API_KEY_211
+#          - name: NEXT_PUBLIC_MAPBOX_API_KEY
+ #           valueFrom:
+  #            secretKeyRef:
+   #             name: {{ default "" .Values.secret.sourceSecretName }}
+    #            key: NEXT_PUBLIC_MAPBOX_API_KEY
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

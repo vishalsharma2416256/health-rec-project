@@ -1,0 +1,29 @@
+{{- if and (.Values.ingress) (.Values.ingress.enable) -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: health-rec-ingress
+  namespace: {{ .Values.namespace }}
+  {{- if .Values.ingress.annotations }}
+  annotations: {{ toYaml .Values.ingress.annotations | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.ingressClassName }}
+  rules:
+  - host: {{ .Values.ingress.domain }}  # Replace with your domain
+    http:
+      paths:
+      - path: /
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: frontend
+            port:
+              number: 80
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+  - hosts:
+    - {{ .Values.ingress.domain }} # Uses the domain from values.yaml
+    secretName: {{ .Values.ingress.tls.secretName }} # Uses the secretName from values.yaml
+  {{- end }}
+{{- end -}}

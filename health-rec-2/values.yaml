@@ -1,0 +1,74 @@
+frontend:
+  replicas: 2
+  service: frontend
+  image:
+    repository: anmol1310/health-rec-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+
+backend:
+  replicas: 2
+  service: backend
+  image:
+    repository: anmol1310/health-rec-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+
+
+env:
+  NEXT_PUBLIC_BACKEND_HOST: "backend-dev"
+  NEXT_PUBLIC_BACKEND_PORT: "8005"
+  NEXT_PUBLIC_FRONTEND_PORT: "8095"
+
+  BACKEND_PORT: "8005"
+  FRONTEND_PORT: "8095"
+  CHROMA_PORT: "8000"
+  COLLECTION_NAME: "test"
+
+  ALLOW_RESET: "true"
+
+chromadb:
+  replicas: 1
+  service: chromadb
+  image:
+    repository: ghcr.io/chroma-core/chroma
+    tag: "0.5.15"
+  volumeMounts:
+    - name: chroma-data-volume
+      mountPath: /chroma/chroma
+  persistentVolumeClaim: chromadb-pvc
+  size: 1Gi
+  volumes:
+    - name: chroma-data-volume
+      persistentVolumeClaim:
+        claimName: chromadb-pvc
+  
+
+imagePullSecrets: []
+nodeSelector: {}
+namespace: default
+
+ingress:
+  enable: true
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: "letsencrypt"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+
+  ingressClassName: nginx
+  domain: vector-test.stg.identoscloud.com
+  tls:
+    enabled: true
+    secretName: health-rec-tls
+
+secret:
+  sourceSecretName: health-rec-manual-secret 
+
+ClusterIssuer:
+  enable: true
+  email: anmol.nagpal@identos.ca
+  privateKeySecretRef: "letsencrypt"
+
+

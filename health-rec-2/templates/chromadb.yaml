@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chromadb-health-rec
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: chromadb
+spec:
+  replicas: {{ .Values.chromadb.replicas }}
+  selector:
+    matchLabels:
+      app: chromadb
+  template:
+    metadata:
+      labels:
+        app: chromadb
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: chromadb
+        image: "{{ .Values.chromadb.image.repository }}:{{ .Values.chromadb.image.tag }}"
+        ports:
+          - containerPort: {{ .Values.env.CHROMA_PORT }}
+        envFrom:
+          - configMapRef:
+              name: health-rec-config
+        env:
+          - name: OPENAI_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: {{ default "" .Values.secret.sourceSecretName }}
+                key: OPENAI_API_KEY
+          - name: API_KEY_211
+            valueFrom:
+              secretKeyRef:
+                name: {{ default "" .Values.secret.sourceSecretName }}
+                key: API_KEY_211
+#          - name: NEXT_PUBLIC_MAPBOX_API_KEY
+ #           valueFrom:
+  #            secretKeyRef:
+   #             name: {{ default "" .Values.secret.sourceSecretName }}
+    #            key: NEXT_PUBLIC_MAPBOX_API_KEY
+        {{- with .Values.chromadb.volumeMounts }}
+        volumeMounts:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}     
+      {{- with .Values.chromadb.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
